@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Profile - CovidFacts</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Roboto&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { margin: 0; font-family: 'Roboto', sans-serif; background: #f4f6fa; }
+    header { background: linear-gradient(90deg, #2196F3, #00BCD4); color: white; padding: 1rem 2rem;
+             display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-family: 'Poppins', sans-serif; font-size: 1.4rem; }
+    .menu { font-size: 1.6rem; cursor: pointer; }
+    nav { position: fixed; top: 0; left: -250px; width: 250px; height: 100%; background: #222; color: white;
+          padding-top: 2rem; transition: 0.3s; z-index: 1000; }
+    nav a { display: block; padding: 1rem 2rem; color: white; text-decoration: none; border-bottom: 1px solid #333; font-size: 1.1rem; }
+    nav a:hover { background: #444; }
+    .container { padding: 2rem; animation: fadeIn 1s ease-in-out; }
+    .profile-card { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); max-width: 400px; margin: 2rem auto; text-align: center; }
+    .profile-card i { font-size: 4rem; color: #2196F3; margin-bottom: 1rem; }
+    .profile-card h2 { font-family: 'Poppins', sans-serif; margin-bottom: 0.5rem; }
+    .profile-card p { margin: 5px 0; color: #555; }
+    .btn { display: inline-block; margin-top: 1rem; padding: 10px 18px; background: #E91E63; color: white; border-radius: 8px; text-decoration: none; transition: 0.3s; }
+    .btn:hover { background: #ad1457; transform: scale(1.05); }
+    .form-input { width: 90%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 6px; }
+    .save-btn { background: #2196F3; margin-top: 10px; }
+    footer { background: #222; color: white; text-align: center; padding: 1.5rem; margin-top: 3rem; }
+    footer a { color: #00BCD4; margin: 0 10px; text-decoration: none; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>User Profile 👤</h1>
+    <i class="fas fa-bars menu" onclick="toggleMenu()"></i>
+  </header>
+
+  <nav id="sideMenu">
+    <a href="dashboard.html"><i class="fas fa-home"></i> Home</a>
+    <a href="profile.html"><i class="fas fa-user"></i> Profile</a>
+    <a href="https://www.who.int/" target="_blank"><i class="fas fa-globe"></i> WHO Website 🌍</a>
+    <a href="https://www.cdc.gov/" target="_blank"><i class="fas fa-hospital"></i> CDC Info 🏥</a>
+    <a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+  </nav>
+
+  <div class="container">
+    <div class="profile-card">
+      <i class="fas fa-user-circle"></i>
+      <h2 id="profileName">Loading...</h2>
+      <p id="profileEmail"></p>
+      <p id="profilePhone"></p>
+
+      <h3>Edit Info ✏️</h3>
+      <input type="text" id="editName" class="form-input" placeholder="Full Name">
+      <input type="text" id="editPhone" class="form-input" placeholder="Phone Number">
+      <button class="btn save-btn" onclick="saveProfile()">Save Changes</button>
+
+      <a href="#" class="btn" onclick="logout()">Logout</a>
+    </div>
+  </div>
+
+  <footer>
+    <p>© 2025 CovidFacts | All Rights Reserved</p>
+    <p><a href="about.html">About</a> | <a href="contact.html">Contact</a> | <a href="privacy.html">Privacy Policy</a></p>
+  </footer>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBGejwWPaR97XR22_fKmNmYvyD6x-R2wJA",
+      authDomain: "covid19facts-1e47a.firebaseapp.com",
+      projectId: "covid19facts-1e47a",
+      storageBucket: "covid19facts-1e47a.firebasestorage.app",
+      messagingSenderId: "756862119625",
+      appId: "1:756862119625:web:3791023d1101f435952718",
+      measurementId: "G-VM2MZCCMQN"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser;
+
+    // Load user data
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser = user;
+        document.getElementById("profileName").textContent = user.displayName || "No Name";
+        document.getElementById("profileEmail").textContent = user.email || "";
+
+        const userRef = doc(db, "users", user.uid);
+        const docSnap = await getDoc(userRef);
+
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          document.getElementById("profilePhone").textContent = data.phone || "No Phone";
+          document.getElementById("editName").value = data.name || user.displayName || "";
+          document.getElementById("editPhone").value = data.phone || "";
+        }
+      } else {
+        window.location.href = "login.html";
+      }
+    });
+
+    // Save profile changes
+    window.saveProfile = async function() {
+      const newName = document.getElementById("editName").value;
+      const newPhone = document.getElementById("editPhone").value;
+
+      if (!currentUser) return;
+
+      // Update Firebase Auth displayName
+      await updateProfile(currentUser, { displayName: newName });
+
+      // Save to Firestore
+      const userRef = doc(db, "users", currentUser.uid);
+      await setDoc(userRef, {
+        name: newName,
+        phone: newPhone,
+        email: currentUser.email
+      }, { merge: true });
+
+      alert("Profile updated ✅");
+      document.getElementById("profileName").textContent = newName;
+      document.getElementById("profilePhone").textContent = newPhone;
+    }
+
+    // Logout
+    window.logout = function() {
+      signOut(auth).then(() => { window.location.href = "login.html"; });
+    }
+
+    // Side menu toggle
+    window.toggleMenu = function() {
+      let menu = document.getElementById("sideMenu");
+      menu.style.left = (menu.style.left === "0px") ? "-250px" : "0px";
+    }
+  </script>
+</body>
+</html>

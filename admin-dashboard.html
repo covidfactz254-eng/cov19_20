@@ -1,0 +1,241 @@
+<!DOCTYPE html>  
+<html lang="en">  
+<head>  
+  <meta charset="UTF-8">  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">  
+  <title>Admin Dashboard - CovidFacts</title>  
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600&family=Roboto&display=swap" rel="stylesheet">  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">  
+  <style>  
+    body { margin: 0; font-family: 'Roboto', sans-serif; background: #f4f6fa; }  
+    header { background: linear-gradient(90deg, #673AB7, #3F51B5); color: white; padding: 1rem 2rem;  
+             display: flex; justify-content: space-between; align-items: center; }  
+    header h1 { font-family: 'Poppins', sans-serif; font-size: 1.4rem; }  
+    .container { padding: 2rem; animation: fadeIn 0.7s ease-in-out; }  
+    .box { background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-top: 1.5rem; overflow-x: auto; }  
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; min-width: 700px; }  
+    th, td { padding: 12px; border: 1px solid #ddd; text-align: center; }  
+    th { background: #3F51B5; color: white; }  
+    tr:nth-child(even) { background: #f9f9f9; }  
+    input, button { padding: 10px; margin: 5px; border-radius: 6px; border: 1px solid #ccc; }  
+    button { background: #3F51B5; color: white; cursor: pointer; border: none; transition: 0.3s; }  
+    button:hover { background: #2C387E; }  
+    .actions button { margin: 0 3px; padding: 6px 10px; font-size: 0.9rem; }  
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }  
+  </style>  
+</head>  
+<body>  
+  <header>  
+    <h1>Admin Dashboard ⚙️</h1>  
+    <button onclick="logout()">Logout</button>  
+  </header>  
+  <div class="container">  
+
+    <!-- Add Record -->  
+    <div class="box">  
+      <h3>Add New Covid Record 📝</h3>  
+      <form id="recordForm">  
+        <!-- Manual text input with placeholder -->  
+        <input type="text" id="date" placeholder="YYYY-MM-DD or DD/MM/YYYY" required>  
+        <input type="text" id="country" placeholder="Country" required>  
+        <input type="number" id="cases" placeholder="Cases" required>  
+        <input type="number" id="deaths" placeholder="Deaths" required>  
+        <input type="number" id="recovered" placeholder="Recovered" required>  
+        <input type="number" id="mild" placeholder="Mild Cases" required>  
+        <input type="number" id="serious" placeholder="Serious Cases" required>  
+        <button type="submit">Add Record</button>  
+      </form>  
+    </div>  
+
+    <!-- Manage Records -->  
+    <div class="box">  
+      <h3>Manage Records 📑</h3>  
+      <div style="overflow-x:auto;">  
+        <table id="recordsTable">  
+          <thead>  
+            <tr>  
+              <th>Date</th>  
+              <th>Country</th>  
+              <th>Cases</th>  
+              <th>Deaths</th>  
+              <th>Recovered</th>  
+              <th>Mild</th>  
+              <th>Serious</th>  
+              <th>Actions</th>  
+            </tr>  
+          </thead>  
+          <tbody></tbody>  
+        </table>  
+      </div>  
+    </div>  
+
+    <!-- User Management -->  
+    <div class="box">  
+      <h3>User Management 👥</h3>  
+      <table id="usersTable">  
+        <thead>  
+          <tr>  
+            <th>Email</th>  
+            <th>Name</th>  
+            <th>Role</th>  
+            <th>Joined</th>  
+          </tr>  
+        </thead>  
+        <tbody></tbody>  
+      </table>  
+    </div>  
+
+    <!-- Payment Management -->  
+    <div class="box">  
+      <h3>Payment Management 💳</h3>  
+      <table id="paymentsTable">  
+        <thead>  
+          <tr>  
+            <th>User</th>  
+            <th>Amount</th>  
+            <th>Status</th>  
+            <th>Date</th>  
+          </tr>  
+        </thead>  
+        <tbody></tbody>  
+      </table>  
+    </div>  
+
+  </div>  
+
+  <script type="module">  
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";  
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";  
+    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";  
+  
+    const firebaseConfig = {  
+      apiKey: "AIzaSyBGejwWPaR97XR22_fKmNmYvyD6x-R2wJA",  
+      authDomain: "covid19facts-1e47a.firebaseapp.com",  
+      projectId: "covid19facts-1e47a",  
+      storageBucket: "covid19facts-1e47a.firebasestorage.app",  
+      messagingSenderId: "756862119625",  
+      appId: "1:756862119625:web:3791023d1101f435952718",  
+      measurementId: "G-VM2MZCCMQN"  
+    };  
+  
+    const app = initializeApp(firebaseConfig);  
+    const auth = getAuth(app);  
+    const db = getFirestore(app);  
+  
+    // Auth check  
+    onAuthStateChanged(auth, (user) => {  
+      if (!user) window.location.href = "login.html";  
+    });  
+  
+    // Logout  
+    window.logout = function() {  
+      signOut(auth).then(() => { window.location.href = "login.html"; });  
+    }  
+  
+    // Format date function  
+    function formatDate(input) {  
+      // If already in YYYY-MM-DD, return as is  
+      if (/^\d{4}-\d{2}-\d{2}$/.test(input)) {  
+        return input;  
+      }  
+      // If in DD/MM/YYYY format → convert  
+      if (/^\d{2}\/\d{2}\/\d{4}$/.test(input)) {  
+        let [day, month, year] = input.split("/");  
+        return `${year}-${month}-${day}`;  
+      }  
+      return input; // fallback, store as entered  
+    }  
+  
+    // Add new record  
+    document.getElementById("recordForm").addEventListener("submit", async (e) => {  
+      e.preventDefault();  
+      let dateInput = document.getElementById("date").value.trim();  
+      const date = formatDate(dateInput);  
+      const country = document.getElementById("country").value;  
+      const cases = document.getElementById("cases").value;  
+      const deaths = document.getElementById("deaths").value;  
+      const recovered = document.getElementById("recovered").value;  
+      const mild = document.getElementById("mild").value;  
+      const serious = document.getElementById("serious").value;  
+  
+      await addDoc(collection(db, "covidRecords"), {  
+        date, country, cases, deaths, recovered, mild, serious  
+      });  
+  
+      alert("Record added successfully ✅");  
+      e.target.reset();  
+      loadRecords();  
+    });  
+  
+    // Load covid records  
+    async function loadRecords() {  
+      const querySnapshot = await getDocs(collection(db, "covidRecords"));  
+      let tbody = document.querySelector("#recordsTable tbody");  
+      tbody.innerHTML = "";  
+      querySnapshot.forEach((docSnap) => {  
+        let data = docSnap.data();  
+        tbody.innerHTML += `  
+          <tr>  
+            <td>${data.date || ""}</td>  
+            <td>${data.country || ""}</td>  
+            <td>${data.cases || ""}</td>  
+            <td>${data.deaths || ""}</td>  
+            <td>${data.recovered || ""}</td>  
+            <td>${data.mild || ""}</td>  
+            <td>${data.serious || ""}</td>  
+            <td class="actions">  
+              <button onclick="deleteRecord('${docSnap.id}')">🗑 Delete</button>  
+            </td>  
+          </tr>`;  
+      });  
+    }  
+  
+    // Delete record  
+    window.deleteRecord = async function(id) {  
+      if (confirm("Are you sure you want to delete this record?")) {  
+        await deleteDoc(doc(db, "covidRecords", id));  
+        loadRecords();  
+      }  
+    }  
+  
+    // Load users  
+    async function loadUsers() {  
+      const querySnapshot = await getDocs(collection(db, "users"));  
+      let tbody = document.querySelector("#usersTable tbody");  
+      tbody.innerHTML = "";  
+      querySnapshot.forEach((docSnap) => {  
+        let data = docSnap.data();  
+        tbody.innerHTML += `  
+          <tr>  
+            <td>${data.email || ""}</td>  
+            <td>${data.name || ""}</td>  
+            <td>${data.role || "user"}</td>  
+            <td>${data.joined || ""}</td>  
+          </tr>`;  
+      });  
+    }  
+  
+    // Load payments  
+    async function loadPayments() {  
+      const querySnapshot = await getDocs(collection(db, "payments"));  
+      let tbody = document.querySelector("#paymentsTable tbody");  
+      tbody.innerHTML = "";  
+      querySnapshot.forEach((docSnap) => {  
+        let data = docSnap.data();  
+        tbody.innerHTML += `  
+          <tr>  
+            <td>${data.user || ""}</td>  
+            <td>${data.amount || ""}</td>  
+            <td>${data.status || ""}</td>  
+            <td>${data.date || ""}</td>  
+          </tr>`;  
+      });  
+    }  
+  
+    // Initial load  
+    loadRecords();  
+    loadUsers();  
+    loadPayments();  
+  </script>  
+</body>  
+</html>
